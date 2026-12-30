@@ -8,7 +8,7 @@
 	},
 	"id": "techstudent10.discord_rich_presence",
 	"name": "Discord Rich Presence (Player Icons)",
-	"version": "v5.0.6",
+	"version": "v5.0.7",
 	"developers": ["TechStudent10", "NITROBOZO"],
 	"description": "Discord Status for Geometry Dash",
 	"dependencies": {
@@ -31,7 +31,7 @@
 		},
 		"sync-call-icon": {
 			"name": "Sync Discord application icon",
-			"description": "Windows only. Requires your personal app and its bot credential in Windows Credential Manager. Updates the public app icon after a form settles, at most once per minute. Discord may cache it. The last icon stays until replaced.",
+			"description": "Windows only. Requires your personal app and its bot credential in Windows Credential Manager. Checks every three seconds and updates the public app icon when it changes, subject to Discord rate limits. Discord may cache it. The last icon stays until replaced.",
 			"type": "bool",
 			"default": false
 		},

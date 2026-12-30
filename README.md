@@ -24,7 +24,7 @@ Use a dedicated Discord application. Its icon is public and applies everywhere t
 2. Run `./Set-IconCredential.ps1 -ApplicationId YOUR_ID` in PowerShell from this repository. Enter the application bot token at the masked prompt. The script checks the ID with Discord and stores the token as a generic Windows credential named `GDDiscordIcon/YOUR_ID`. Other software running as your Windows user can access this credential. Never put it in the mod settings.
 3. Enable **Show player icon on Discord** and **Sync Discord application icon**, then restart the game.
 
-Sync waits for six seconds of stable selection and updates at most once per minute. Discord can require longer waits. A short-lived form may never reach the call row. The regular activity image still updates independently. To stop syncing, turn off **Sync Discord application icon**. Remove the credential from Windows Credential Manager to clear local access. Rotating the bot token in Discord revokes the old one.
+Sync checks every three seconds and sends only changes. If Discord reports an exhausted quota, the mod waits for the reset and then uses the latest icon. A short-lived form may never reach the call row. The regular activity image still updates independently. To stop syncing, turn off **Sync Discord application icon**. Remove the credential from Windows Credential Manager to clear local access. Rotating the bot token in Discord revokes the old one.
 
 ## Image sharing
 

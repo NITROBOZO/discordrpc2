@@ -43,7 +43,7 @@ IconUpdate updateApplicationIcon(std::string const& id, std::vector<unsigned cha
     base64.resize(size);
     std::string body = "{\"icon\":\"data:image/png;base64," + base64 + "\"}";
 
-    Handle session(WinHttpOpen(L"DiscordBot (https://github.com/NITROBOZO/discordrpc2, 5.0.6)",
+    Handle session(WinHttpOpen(L"DiscordBot (https://github.com/NITROBOZO/discordrpc2, 5.0.7)",
         WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, nullptr, nullptr, 0), WinHttpCloseHandle);
     if (!session) return {};
     WinHttpSetTimeouts(session.get(), 5000, 5000, 10000, 15000);
@@ -61,14 +61,23 @@ IconUpdate updateApplicationIcon(std::string const& id, std::vector<unsigned cha
     DWORD status = 0, length = sizeof(status);
     if (!WinHttpQueryHeaders(req.get(), WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
         nullptr, &status, &length, nullptr)) return {};
-    if (status == 200) return {200, 60};
-    if (status == 429) {
+    auto header = [&](LPCWSTR name) -> double {
         wchar_t value[64]{};
-        length = sizeof(value);
-        if (WinHttpQueryHeaders(req.get(), WINHTTP_QUERY_RETRY_AFTER, nullptr, value, &length, nullptr)) {
-            double seconds = std::ceil(std::wcstod(value, nullptr));
-            if (seconds > 0 && seconds < 2147483647) return {429, unsigned(seconds) + 1};
-        }
+        DWORD bytes = sizeof(value);
+        if (!WinHttpQueryHeaders(req.get(), WINHTTP_QUERY_CUSTOM, name, value, &bytes, nullptr)) return -1;
+        wchar_t* end = nullptr;
+        auto number = std::wcstod(value, &end);
+        return end != value && !*end && number >= 0 && number < 2147483647 ? number : -1;
+    };
+    // A successful request can consume the last slot. Wait for the reset
+    // in that case, otherwise let the normal three-second presence tick run.
+    if (status == 200 || status == 429) {
+        auto remaining = header(L"X-RateLimit-Remaining");
+        if (status == 200 && remaining > 0) return {200, 0};
+        auto seconds = header(L"Retry-After");
+        if (seconds < 0) seconds = header(L"X-RateLimit-Reset-After");
+        if (seconds >= 0) return {unsigned(status), unsigned(std::ceil(seconds)) + 1};
+        return {unsigned(status), status == 200 ? 10u : 600u};
     }
     return {unsigned(status), 600};
 }

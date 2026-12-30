@@ -117,8 +117,7 @@ namespace {
     // Keep application changes independent of the temporary Rich Presence URL.
     void syncIcon(std::string const& key, GameManager* gm, IconType type, int id, IconInfo* custom) {
         static std::future<IconUpdate> work;
-        static std::string candidate, pending, applied;
-        static Clock::time_point stableAt;
+        static std::string pending, applied;
         auto mod = Mod::get();
         auto now = std::time(nullptr);
         if (work.valid()) {
@@ -133,25 +132,16 @@ namespace {
                     result.status, result.waitSeconds);
             }
         }
-        if (!mod->getSettingValue<bool>("sync-call-icon")) {
-            candidate.clear();
-            return;
-        }
+        if (!mod->getSettingValue<bool>("sync-call-icon")) return;
         auto app = mod->getSettingValue<std::string>("application-id");
         if (app.empty() || app == "1178492879627366472") return;
         auto current = app + ":" + key;
-        if (candidate != current) {
-            candidate = current;
-            stableAt = Clock::now() + 6s;
-            return;
-        }
-        if (applied == current || Clock::now() < stableAt ||
-            now < mod->getSavedValue<int64_t>("icon-next-update", 0)) return;
+        if (applied == current || now < mod->getSavedValue<int64_t>("icon-next-update", 0)) return;
 
         auto frame = renderIcon(gm, type, id, custom);
         if (frame.pixels.empty()) return;
         pending = current;
-        mod->setSavedValue<int64_t>("icon-next-update", now + 60);
+        mod->setSavedValue<int64_t>("icon-next-update", now + 3);
         work = std::async(std::launch::async, [app, frame = std::move(frame)]() mutable {
             return updateApplicationIcon(app, encodeIcon(std::move(frame)));
         });
