@@ -201,7 +201,9 @@ void Observer::updateRPC() {
             options.copyFrom({
                 .state = "Viewing level",
                 .details = fmt::format("{} by {}", level->m_levelName, level->m_creatorName),
-                .smallImage = levelBadge(level),
+                .largeImage = playerIconImage(),
+                .largeImageText = RPCManager::get().defaultLargeImageText,
+                .smallImage = RPCManager::getAssetKey(level),
                 .smallImageText = starCount != 0 ?
                     fmt::format("{} Stars | {}", starCount, stringForFeaturedState(level)) : "Unrated"
             });
@@ -318,8 +320,9 @@ void Observer::updateRPC() {
                 .state = state,
                 .details = details,
                 .buttons = sensitiveMode ? buttons : noButtons,
-                .largeImage = inChampions ? "https://cdn.discordapp.com/icons/1398898354145984612/872e7357735435a48e24d04a557e4467.png?size=480" : "gd-large",
-                .smallImage = levelBadge(level, layer->m_player1),
+                .largeImage = inChampions ? "https://cdn.discordapp.com/icons/1398898354145984612/872e7357735435a48e24d04a557e4467.png?size=480" : playerIconImage(layer->m_player1),
+                .largeImageText = inChampions ? "Champions" : RPCManager::get().defaultLargeImageText,
+                .smallImage = RPCManager::getAssetKey(level),
                 .smallImageText = starCount != 0 ?
                     fmt::format("{} Stars | {}", starCount, stringForFeaturedState(level)) : "Unrated",
             });

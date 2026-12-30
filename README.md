@@ -8,13 +8,13 @@ A fork of [TechStudent10/discordrpc2](https://github.com/TechStudent10/discordrp
 2. For custom icons, enable More Icons 3.0.2 or newer. Vanilla icons work without it.
 3. Start Discord and Geometry Dash. In Geode, open Discord Rich Presence settings and enable **Show player icon on Discord**.
 
-The small badge shows the equipped cube on level previews. During play it follows player one's form, including the platformer jetpack. It uses your equipped colors and glow. The star count and rating stay in the tooltip. Presence updates every three seconds, so brief forms can be skipped.
+The large Discord image shows the equipped cube on level previews. During play it follows player one's form, including the platformer jetpack. It uses your equipped colors and glow. The small badge shows difficulty, with stars and rating in its tooltip. Champions keeps its own logo. Presence updates every three seconds, so brief forms can be skipped.
 
 ## Image sharing
 
 The setting defaults to off. Enabling it sends a transparent PNG of the rendered icon to [Tmpfiles.org](https://tmpfiles.org/api) for public hosting for one hour. Anyone with the URL can view it. Discord may cache it longer. The upload contains only the isolated icon, with a generic filename. The host can see your IP address.
 
-The mod refreshes signed image links every four minutes as needed, reuses uploads for up to 59 minutes and shows difficulty while waiting or if hosting fails. Turning the setting off stops new uploads and restores difficulty on the next update. It cannot revoke existing uploads.
+The mod refreshes signed image links every four minutes as needed, reuses uploads for up to 59 minutes and shows the GD logo while waiting or if hosting fails. Turning the setting off stops new uploads and restores the GD logo on the next update. It cannot revoke existing uploads.
 
 ## Build
 

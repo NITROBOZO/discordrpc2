@@ -55,7 +55,7 @@ namespace {
     // Render only an isolated icon. Never read pixels from the game window.
     Snapshot renderIcon(GameManager* gm, IconType type, int id, IconInfo* custom) {
         auto icon = SimplePlayer::create(1);
-        auto target = CCRenderTexture::create(64, 64);
+        auto target = CCRenderTexture::create(128, 128);
         if (!icon || !target) return {};
         if (custom) {
             if (!more_icons::updateSimplePlayer(icon, custom)) return {};
@@ -64,8 +64,8 @@ namespace {
         icon->setColors(gm->colorForIdx(gm->getPlayerColor()), gm->colorForIdx(gm->getPlayerColor2()));
         if (gm->getPlayerGlow()) icon->setGlowOutline(gm->colorForIdx(gm->getPlayerGlowColor()));
         else icon->disableGlowOutline();
-        icon->setPosition({32, 32});
-        icon->setScale(type == IconType::Ship || type == IconType::Ufo ? 1.f : 1.3f);
+        icon->setPosition({64, 64});
+        icon->setScale(type == IconType::Ship || type == IconType::Ufo ? 2.f : 2.6f);
         target->beginWithClear(0, 0, 0, 0);
         icon->visit();
         target->end();
@@ -161,8 +161,8 @@ namespace {
     std::string pendingKey;
     Clock::time_point retryAfter;
 }
-std::string levelBadge(GJGameLevel* level, PlayerObject* player) {
-    auto fallback = RPCManager::getAssetKey(level);
+std::string playerIconImage(PlayerObject* player) {
+    const std::string fallback;
     if (!Mod::get()->getSettingValue<bool>("player-icon") || !RPCManager::get().isRPCConnected())
         return fallback;
 
