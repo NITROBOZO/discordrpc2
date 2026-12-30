@@ -1,4 +1,5 @@
 #include "PlayerIcon.hpp"
+#include "ApplicationIcon.hpp"
 #include "RPCManager.hpp"
 #include <Geode/Geode.hpp>
 #include <future>
@@ -82,7 +83,7 @@ namespace {
         return frame;
     }
 
-    std::string upload(Snapshot frame) {
+    ByteVector encodeIcon(Snapshot frame) {
         // Cocos uses premultiplied alpha, PNG stores straight RGBA.
         auto& pixels = frame.pixels;
         for (size_t i = 0; i < pixels.size(); i += 4) {
@@ -94,6 +95,12 @@ namespace {
         ByteVector png;
         if (lodepng::encode(png, pixels, frame.width, frame.height)) return {};
 
+        return png;
+    }
+
+    std::string upload(Snapshot frame) {
+        auto png = encodeIcon(std::move(frame));
+        if (png.empty()) return {};
         web::MultipartForm form;
         form.param("expire", "3600").file("file", png, "icon.png", "image/png");
         auto response = web::WebRequest().timeout(asp::Duration::fromSecs(20))
@@ -105,6 +112,51 @@ namespace {
         auto json = response.json().unwrapOr(matjson::Value());
         return json["data"]["url"].asString().unwrapOr("");
     }
+
+#ifdef GEODE_IS_WINDOWS
+    // Keep application changes independent of the temporary Rich Presence URL.
+    void syncIcon(std::string const& key, GameManager* gm, IconType type, int id, IconInfo* custom) {
+        static std::future<IconUpdate> work;
+        static std::string candidate, pending, applied;
+        static Clock::time_point stableAt;
+        auto mod = Mod::get();
+        auto now = std::time(nullptr);
+        if (work.valid()) {
+            if (work.wait_for(0s) != std::future_status::ready) return;
+            auto result = work.get();
+            mod->setSavedValue<int64_t>("icon-next-update", now + result.waitSeconds);
+            if (result.status == 200) {
+                applied = pending;
+                log::info("Discord application icon updated");
+            } else {
+                log::warn("Discord app icon sync unavailable (status {}, retry in {} seconds)",
+                    result.status, result.waitSeconds);
+            }
+        }
+        if (!mod->getSettingValue<bool>("sync-call-icon")) {
+            candidate.clear();
+            return;
+        }
+        auto app = mod->getSettingValue<std::string>("application-id");
+        if (app.empty() || app == "1178492879627366472") return;
+        auto current = app + ":" + key;
+        if (candidate != current) {
+            candidate = current;
+            stableAt = Clock::now() + 6s;
+            return;
+        }
+        if (applied == current || Clock::now() < stableAt ||
+            now < mod->getSavedValue<int64_t>("icon-next-update", 0)) return;
+
+        auto frame = renderIcon(gm, type, id, custom);
+        if (frame.pixels.empty()) return;
+        pending = current;
+        mod->setSavedValue<int64_t>("icon-next-update", now + 60);
+        work = std::async(std::launch::async, [app, frame = std::move(frame)]() mutable {
+            return updateApplicationIcon(app, encodeIcon(std::move(frame)));
+        });
+    }
+#endif
 
     struct Badge {
         std::string page;
@@ -175,6 +227,9 @@ std::string playerIconImage(PlayerObject* player) {
         gm->getPlayerColor(), gm->getPlayerColor2(), gm->getPlayerGlow(),
         gm->getPlayerGlowColor(), fmt::ptr(custom));
 
+#ifdef GEODE_IS_WINDOWS
+    syncIcon(key, gm, type, id, custom);
+#endif
     auto now = Clock::now();
     if (request.valid() && request.wait_for(0s) == std::future_status::ready) {
         auto result = request.get();

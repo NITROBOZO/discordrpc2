@@ -14,7 +14,17 @@ The large Discord image shows the equipped cube in menus and on level previews. 
 
 To use your own application, enter its public numeric ID in **Discord Application ID** and restart Geometry Dash. Leave it blank to restore the original app. Never enter a token or client secret. The mod uses public Discord CDN links for the original difficulty badges when a personal application is selected.
 
-Discord controls the game icon beside the Go Live badge in voice channels. A personal app can have a static icon, but Discord may still show the detected game there.
+Discord controls the game icon beside the Go Live badge in voice channels. The Windows sync feature changes the application icon itself. Discord may cache it or show a detected game instead.
+
+### Dynamic application icon on Windows
+
+Use a dedicated Discord application. Its icon is public and applies everywhere the application appears. The last update stays on Discord after the game closes or sync is disabled.
+
+1. Set **Discord Application ID** to your own application ID.
+2. Run `./Set-IconCredential.ps1 -ApplicationId YOUR_ID` in PowerShell from this repository. Enter the application bot token at the masked prompt. The script checks the ID with Discord and stores the token as a generic Windows credential named `GDDiscordIcon/YOUR_ID`. Other software running as your Windows user can access this credential. Never put it in the mod settings.
+3. Enable **Show player icon on Discord** and **Sync Discord application icon**, then restart the game.
+
+Sync waits for six seconds of stable selection and updates at most once per minute. Discord can require longer waits. A short-lived form may never reach the call row. The regular activity image still updates independently. To stop syncing, turn off **Sync Discord application icon**. Remove the credential from Windows Credential Manager to clear local access. Rotating the bot token in Discord revokes the old one.
 
 ## Image sharing
 
