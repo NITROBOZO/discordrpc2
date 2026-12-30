@@ -12,9 +12,9 @@ The small badge shows the equipped cube on level previews. During play it follow
 
 ## Image sharing
 
-The setting defaults to off. Enabling it sends a transparent PNG of the rendered icon to [Litterbox](https://litterbox.catbox.moe/tools.php) for public hosting for 24 hours. Anyone with the URL can view it. Discord may cache it longer. The upload contains only the isolated icon, with a generic filename. The host can see your IP address.
+The setting defaults to off. Enabling it sends a transparent PNG of the rendered icon to [Tmpfiles.org](https://tmpfiles.org/api) for public hosting for one hour. Anyone with the URL can view it. Discord may cache it longer. The upload contains only the isolated icon, with a generic filename. The host can see your IP address.
 
-The mod reuses URLs in memory for up to 23 hours and shows difficulty while waiting or if hosting fails. Turning the setting off stops new uploads and restores difficulty on the next update. It cannot revoke existing uploads.
+The mod refreshes signed image links every four minutes as needed, reuses uploads for up to 59 minutes and shows difficulty while waiting or if hosting fails. Turning the setting off stops new uploads and restores difficulty on the next update. It cannot revoke existing uploads.
 
 ## Build
 

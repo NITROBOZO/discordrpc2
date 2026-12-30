@@ -82,7 +82,7 @@ namespace {
         return frame;
     }
 
-    web::WebResponse upload(Snapshot frame) {
+    std::string upload(Snapshot frame) {
         // Cocos uses premultiplied alpha, PNG stores straight RGBA.
         auto& pixels = frame.pixels;
         for (size_t i = 0; i < pixels.size(); i += 4) {
@@ -94,42 +94,73 @@ namespace {
         ByteVector png;
         if (lodepng::encode(png, pixels, frame.width, frame.height)) return {};
 
-        constexpr auto boundary = "----GDIconUpload8911a5bd";
-        auto prefix = fmt::format(
-            "--{0}\r\nContent-Disposition: form-data; name=\"reqtype\"\r\n\r\nfileupload\r\n"
-            "--{0}\r\nContent-Disposition: form-data; name=\"time\"\r\n\r\n24h\r\n"
-            "--{0}\r\nContent-Disposition: form-data; name=\"fileToUpload\"; filename=\"icon.png\"\r\n"
-            "Content-Type: image/png\r\n\r\n", boundary);
-        auto suffix = fmt::format("\r\n--{}--\r\n", boundary);
-        ByteVector body(prefix.begin(), prefix.end());
-        body.insert(body.end(), png.begin(), png.end());
-        body.insert(body.end(), suffix.begin(), suffix.end());
-        return web::WebRequest()
-            .header("Content-Type", fmt::format("multipart/form-data; boundary={}", boundary))
-            .timeout(asp::Duration::fromSecs(20))
-            .body(std::move(body))
-            .postSync("https://litterbox.catbox.moe/resources/internals/api.php");
+        web::MultipartForm form;
+        form.param("expire", "3600").file("file", png, "icon.png", "image/png");
+        auto response = web::WebRequest().timeout(asp::Duration::fromSecs(20))
+            .bodyMultipart(form).postSync("https://tmpfiles.org/api/v1/upload");
+        if (!response.ok()) {
+            log::warn("Tmpfiles upload failed (HTTP {})", response.code());
+            return {};
+        }
+        auto json = response.json().unwrapOr(matjson::Value());
+        return json["data"]["url"].asString().unwrapOr("");
     }
 
     struct Badge {
+        std::string page;
         std::string url;
         Clock::time_point expires;
+        Clock::time_point refresh;
     };
-    std::unordered_map<std::string, Badge> cache;
-    std::future<web::WebResponse> request;
-    std::string pendingKey;
-    Clock::time_point pendingExpiry;
-    Clock::time_point retryAfter;
 
-    bool validURL(std::string_view url) {
-        constexpr std::string_view host = "https://litter.catbox.moe/";
-        if (!url.starts_with(host) || !url.ends_with(".png") || url.size() > 100) return false;
-        url.remove_prefix(host.size());
-        url.remove_suffix(4);
-        return !url.empty() && url.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789") == url.npos;
+    // The upload API returns an HTML page. Discord needs its signed PNG URL.
+    std::string imageURL(std::string_view page, std::string_view html) {
+        constexpr std::string_view host = "https://tmpfiles.org/";
+        constexpr std::string_view prefix = "https://tmpfiles.org/dl/";
+        if (!page.starts_with(host)) return {};
+        auto start = html.find(prefix);
+        if (start == html.npos) return {};
+        auto end = html.find('"', start);
+        if (end == html.npos || end - start > 240) return {};
+        auto url = html.substr(start, end - start);
+        auto path = url.substr(prefix.size());
+        auto slash = path.find('/');
+        if (slash == path.npos || !slash || path.substr(slash + 1) != page.substr(host.size())) return {};
+        if (path.substr(0, slash).find_first_not_of("0123456789abcdef.") != path.npos) return {};
+        return std::string(url);
     }
-}
 
+    bool validPage(std::string_view page) {
+        constexpr std::string_view host = "https://tmpfiles.org/";
+        constexpr std::string_view file = "/icon.png";
+        if (!page.starts_with(host) || !page.ends_with(file) ||
+            page.size() <= host.size() + file.size() || page.size() > 128) return false;
+        auto id = page.substr(host.size(), page.size() - host.size() - file.size());
+        return id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") == id.npos;
+    }
+
+    Badge resolveBadge(Badge badge, Snapshot frame) {
+        if (badge.page.empty()) {
+            badge.expires = Clock::now() + 59min;
+            badge.page = upload(std::move(frame));
+        }
+        if (!validPage(badge.page)) return {};
+        auto response = web::WebRequest().timeout(asp::Duration::fromSecs(15))
+            .followRedirects(false).getSync(badge.page);
+        badge.url = imageURL(badge.page, response.string().unwrapOr(""));
+        if (!response.ok() || badge.url.empty()) {
+            log::warn("Tmpfiles image link unavailable (HTTP {})", response.code());
+            badge.url.clear();
+        }
+        badge.refresh = Clock::now() + 4min;
+        return badge;
+    }
+
+    std::unordered_map<std::string, Badge> cache;
+    std::future<Badge> request;
+    std::string pendingKey;
+    Clock::time_point retryAfter;
+}
 std::string levelBadge(GJGameLevel* level, PlayerObject* player) {
     auto fallback = RPCManager::getAssetKey(level);
     if (!Mod::get()->getSettingValue<bool>("player-icon") || !RPCManager::get().isRPCConnected())
@@ -145,35 +176,37 @@ std::string levelBadge(GJGameLevel* level, PlayerObject* player) {
         gm->getPlayerGlowColor(), fmt::ptr(custom));
 
     auto now = Clock::now();
-    if (auto it = cache.find(key); it != cache.end() && now < it->second.expires)
-        return it->second.url;
-    if (request.valid()) {
-        if (request.wait_for(0s) != std::future_status::ready) return fallback;
-        auto response = request.get();
-        auto url = response.string().unwrapOr("");
-        while (!url.empty() && (url.back() == '\r' || url.back() == '\n')) url.pop_back();
-        if (!response.ok() || !validURL(url)) {
-            log::warn("Player icon upload failed. Retrying in one minute.");
-            retryAfter = Clock::now() + 1min;
+    if (request.valid() && request.wait_for(0s) == std::future_status::ready) {
+        auto result = request.get();
+        if (result.url.empty()) {
+            log::warn("Player icon unavailable. Retrying in one minute.");
+            retryAfter = now + 1min;
+        } else {
+            log::info("Player icon ready for Discord");
+        }
+        if (!result.page.empty() && now < result.expires) {
+            if (cache.size() >= 128) cache.erase(cache.begin());
+            cache[pendingKey] = std::move(result);
+        }
+    }
+
+    Badge badge;
+    if (auto it = cache.find(key); it != cache.end() && now < it->second.expires) {
+        badge = it->second;
+        if (!badge.url.empty() && now < badge.refresh) return badge.url;
+    }
+    if (request.valid() || now < retryAfter) return fallback;
+
+    Snapshot frame;
+    if (badge.page.empty()) {
+        frame = renderIcon(gm, type, id, custom);
+        if (frame.pixels.empty()) {
+            retryAfter = now + 1min;
             return fallback;
         }
-        if (cache.size() >= 128) cache.erase(cache.begin());
-        if (now < pendingExpiry) {
-            cache[pendingKey] = {std::move(url), pendingExpiry};
-            if (key == pendingKey) return cache.at(key).url;
-        }
     }
-    if (now < retryAfter) return fallback;
-
-    auto frame = renderIcon(gm, type, id, custom);
-    if (frame.pixels.empty()) {
-        retryAfter = now + 1min;
-        return fallback;
-    }
-    // A portal may change the form while uploading. Only cache this result
-    // under the original key and let the next presence tick select the badge.
+    // A portal may change the form while the request is in flight.
     pendingKey = key;
-    pendingExpiry = now + 23h;
-    request = std::async(std::launch::async, upload, std::move(frame));
-    return fallback;
+    request = std::async(std::launch::async, resolveBadge, badge, std::move(frame));
+    return badge.url.empty() ? fallback : badge.url;
 }
