@@ -8,7 +8,9 @@ A fork of [TechStudent10/discordrpc2](https://github.com/TechStudent10/discordrp
 2. For custom icons, enable More Icons 3.0.2 or newer. Vanilla icons work without it.
 3. Start Discord and Geometry Dash. In Geode, open Discord Rich Presence settings and enable **Show player icon on Discord**.
 
-The large Discord image shows the equipped cube on level previews. During play it follows player one's form, including the platformer jetpack. It uses your equipped colors and glow. The small badge shows difficulty, with stars and rating in its tooltip. Champions keeps its own logo. Presence updates every three seconds, so brief forms can be skipped.
+The large Discord image shows the equipped cube in menus and on level previews. During play it follows player one's form, including the platformer jetpack. It uses your equipped colors and glow. The small badge shows difficulty, with stars and rating in its tooltip. Champions keeps its own logo. Presence updates every three seconds, so brief forms can be skipped.
+
+Discord controls the game icon beside the Go Live badge in voice channels. Rich Presence has no separate setting for that icon.
 
 ## Image sharing
 

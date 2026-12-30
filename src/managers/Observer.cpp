@@ -100,6 +100,9 @@ std::string workingTime(int value){
 void Observer::updateRPC() {
     if (isRPCOverridden) return;
     Loader::get()->queueInMainThread([this]() {
+        auto scene = CCScene::get();
+        if (!scene || scene->getChildByType<LoadingLayer>(0)) return;
+
         RPCOptions options;
         RPCOptions fallback;
 
@@ -201,8 +204,6 @@ void Observer::updateRPC() {
             options.copyFrom({
                 .state = "Viewing level",
                 .details = fmt::format("{} by {}", level->m_levelName, level->m_creatorName),
-                .largeImage = playerIconImage(),
-                .largeImageText = RPCManager::get().defaultLargeImageText,
                 .smallImage = RPCManager::getAssetKey(level),
                 .smallImageText = starCount != 0 ?
                     fmt::format("{} Stars | {}", starCount, stringForFeaturedState(level)) : "Unrated"
@@ -247,7 +248,9 @@ void Observer::updateRPC() {
                 .details = fmt::format("In {}'s shop", shopkeeper)
             });
         });
-        callIf<PlayLayer>([&options](PlayLayer* layer) {
+        PlayerObject* player = nullptr;
+        callIf<PlayLayer>([&options, &player](PlayLayer* layer) {
+            player = layer->m_player1;
             auto level = layer->m_level;
 
             std::string details = fmt::format(
@@ -320,8 +323,8 @@ void Observer::updateRPC() {
                 .state = state,
                 .details = details,
                 .buttons = sensitiveMode ? buttons : noButtons,
-                .largeImage = inChampions ? "https://cdn.discordapp.com/icons/1398898354145984612/872e7357735435a48e24d04a557e4467.png?size=480" : playerIconImage(layer->m_player1),
-                .largeImageText = inChampions ? "Champions" : RPCManager::get().defaultLargeImageText,
+                .largeImage = inChampions ? "https://cdn.discordapp.com/icons/1398898354145984612/872e7357735435a48e24d04a557e4467.png?size=480" : "",
+                .largeImageText = inChampions ? "Champions" : "",
                 .smallImage = RPCManager::getAssetKey(level),
                 .smallImageText = starCount != 0 ?
                     fmt::format("{} Stars | {}", starCount, stringForFeaturedState(level)) : "Unrated",
@@ -349,7 +352,14 @@ void Observer::updateRPC() {
             };
         }
 
-        RPCManager::get().setRPC(options.details == "" ? fallback : options);
+        auto& presence = options.details.empty() ? fallback : options;
+        auto& rpc = RPCManager::get();
+        // Menu screens and previews use the cube. Keep explicit integration logos.
+        if (presence.largeImage.empty()) {
+            presence.largeImage = playerIconImage(player);
+            presence.largeImageText = rpc.defaultLargeImageText;
+        }
+        rpc.setRPC(presence);
     });
 }
 
