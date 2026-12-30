@@ -1,4 +1,5 @@
 #include "Observer.hpp"
+#include "PlayerIcon.hpp"
 #include <managers/RPCManager.hpp>
 
 #include <champions.hpp>
@@ -200,7 +201,7 @@ void Observer::updateRPC() {
             options.copyFrom({
                 .state = "Viewing level",
                 .details = fmt::format("{} by {}", level->m_levelName, level->m_creatorName),
-                .smallImage = RPCManager::getAssetKey(level),
+                .smallImage = levelBadge(level),
                 .smallImageText = starCount != 0 ?
                     fmt::format("{} Stars | {}", starCount, stringForFeaturedState(level)) : "Unrated"
             });
@@ -318,7 +319,7 @@ void Observer::updateRPC() {
                 .details = details,
                 .buttons = sensitiveMode ? buttons : noButtons,
                 .largeImage = inChampions ? "https://cdn.discordapp.com/icons/1398898354145984612/872e7357735435a48e24d04a557e4467.png?size=480" : "gd-large",
-                .smallImage = RPCManager::getAssetKey(level),
+                .smallImage = levelBadge(level, layer->m_player1),
                 .smallImageText = starCount != 0 ?
                     fmt::format("{} Stars | {}", starCount, stringForFeaturedState(level)) : "Unrated",
             });

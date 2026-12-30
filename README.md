@@ -1,23 +1,21 @@
-# DiscordRichPresence
-This is where she makes a mod.
+# Discord Rich Presence with player icons
 
-<img src="logo.png" width="150" alt="the mod's logo" />
+A fork of [TechStudent10/discordrpc2](https://github.com/TechStudent10/discordrpc2) for Geometry Dash 2.2091 and Geode 6.1.
 
-*Update logo.png to change your mod's icon (please)*
+## Setup
 
-## Getting started
-We recommend heading over to [the getting started section on our docs](https://docs.geode-sdk.org/getting-started/) for useful info on what to do next.
+1. Close Geometry Dash and put the Windows package in `Geometry Dash/geode/mods`. This fork uses the original mod ID. Keep only one copy.
+2. For custom icons, enable More Icons 3.0.2 or newer. Vanilla icons work without it.
+3. Start Discord and Geometry Dash. In Geode, open Discord Rich Presence settings and enable **Show player icon on Discord**.
 
-## Build instructions
-For more info, see [our docs](https://docs.geode-sdk.org/getting-started/create-mod#build)
-```sh
-# Assuming you have the Geode CLI set up already
-geode build
-```
+The small badge shows the equipped cube on level previews. During play it follows player one's form, including the platformer jetpack. It uses your equipped colors and glow. The star count and rating stay in the tooltip. Presence updates every three seconds, so brief forms can be skipped.
 
-# Resources
-* [Geode SDK Documentation](https://docs.geode-sdk.org/)
-* [Geode SDK Source Code](https://github.com/geode-sdk/geode/)
-* [Geode CLI](https://github.com/geode-sdk/cli)
-* [Bindings](https://github.com/geode-sdk/bindings/)
-* [Dev Tools](https://github.com/geode-sdk/DevTools)
+## Image sharing
+
+The setting defaults to off. Enabling it sends a transparent PNG of the rendered icon to [Litterbox](https://litterbox.catbox.moe/tools.php) for public hosting for 24 hours. Anyone with the URL can view it. Discord may cache it longer. The upload contains only the isolated icon, with a generic filename. The host can see your IP address.
+
+The mod reuses URLs in memory for up to 23 hours and shows difficulty while waiting or if hosting fails. Turning the setting off stops new uploads and restores difficulty on the next update. It cannot revoke existing uploads.
+
+## Build
+
+With the Geode 6.1 SDK and CLI configured, run `geode build`. CMake downloads the optional More Icons API headers and the pinned LodePNG encoder.

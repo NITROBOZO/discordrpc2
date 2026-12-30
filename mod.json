@@ -1,5 +1,5 @@
 {
-	"geode": "6.0.0",
+	"geode": "6.1.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
@@ -7,11 +7,20 @@
 		"ios": "2.2091"
 	},
 	"id": "techstudent10.discord_rich_presence",
-	"name": "Discord Rich Presence",
-	"version": "v5.0.0",
-	"developer": "TechStudent10",
+	"name": "Discord Rich Presence (Player Icons)",
+	"version": "v5.0.1",
+	"developers": ["TechStudent10", "NITROBOZO"],
 	"description": "Discord Status for Geometry Dash",
+	"dependencies": {
+		"hiimjustin000.more_icons": { "version": ">=v3.0.2", "required": false }
+	},
 	"settings": {
+		"player-icon": {
+			"name": "Show player icon on Discord",
+			"description": "Replace the difficulty badge with your current icon, including More Icons. Uploads a public PNG of each icon to Litterbox (Catbox) for 24 hours. Discord may cache it longer.",
+			"type": "bool",
+			"default": false
+		},
 		"private-info": {
 			"name": "Show sensitive info",
 			"description": "Allows this mod to show things like level names in the creator tab for the world to see (no not your password)",
