@@ -8,7 +8,7 @@
 	},
 	"id": "techstudent10.discord_rich_presence",
 	"name": "Discord Rich Presence (Player Icons)",
-	"version": "v5.0.4",
+	"version": "v5.0.5",
 	"developers": ["TechStudent10", "NITROBOZO"],
 	"description": "Discord Status for Geometry Dash",
 	"dependencies": {
@@ -20,6 +20,14 @@
 			"description": "Replace the large GD logo in menus, on level previews and during play with your current icon, including More Icons. Uploads a public PNG of each icon to Tmpfiles.org for one hour. Discord may cache it longer.",
 			"type": "bool",
 			"default": false
+		},
+		"application-id": {
+			"name": "Discord Application ID",
+			"description": "Optional public ID of your own Discord app. Leave blank for the original app. Restart GD after changing this. Never enter a token or secret.",
+			"type": "string",
+			"default": "",
+			"match": "^([0-9]{17,20})?$",
+			"restart-required": true
 		},
 		"private-info": {
 			"name": "Show sensitive info",

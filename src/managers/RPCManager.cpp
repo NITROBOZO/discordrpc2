@@ -4,12 +4,42 @@
 
 using namespace geode::log;
 
-#define APPLICATION_ID "1178492879627366472"
+namespace {
+    constexpr auto defaultID = "1178492879627366472";
+    bool customApp = false;
+
+    // Asset names are scoped to one application. Keep the original badges
+    // accessible by public CDN URL when using a personal application.
+    std::string imageKey(std::string const& key) {
+        if (!customApp || key.empty() || key.starts_with("https://")) return key;
+        static const std::unordered_map<std::string, std::string> assets = {
+            {"auto", "1178802712100478986"},
+            {"easy", "1178803088551854212"},
+            {"easy_demon", "1178805682359771207"},
+            {"editor", "1208180703166992526"},
+            {"extreme_demon", "1178809101199880274"},
+            {"gd-large", "1489354517009924146"},
+            {"hard", "1178803501241991198"},
+            {"hard_demon", "1178807240250118194"},
+            {"harder", "1178803686294700173"},
+            {"insane", "1178804064738357398"},
+            {"insane_demon", "1178807812944560351"},
+            {"medium_demon", "1178806740502990982"},
+            {"na", "1179810305862291488"},
+            {"normal", "1178803321247649882"},
+        };
+        auto it = assets.find(key);
+        if (it == assets.end()) return key;
+        return fmt::format("https://cdn.discordapp.com/app-assets/{}/{}.png", defaultID, it->second);
+    }
+}
 
 void RPCManager::initRPC() {
     if (hasInitializedRPC) return;
+    auto id = geode::Mod::get()->getSettingValue<std::string>("application-id");
+    customApp = !id.empty() && id != defaultID;
     discord::RPCManager::get()
-        .setClientID(APPLICATION_ID)
+        .setClientID(customApp ? id : std::string(defaultID))
         .onReady([this](discord::User const& user) {
             rpcConnected = true;
             geode::log::info("connected to user {}#{} (user id: {})", user.username, user.discriminator, user.id);
@@ -38,12 +68,12 @@ void RPCManager::setRPC(RPCOptions options) {
         .setState(options.state.empty() ? defaultState : options.state)
         .setDetails(options.details)
         .setLargeImageKey(
-            options.largeImage.empty() ? defaultLargeImage : options.largeImage
+            imageKey(options.largeImage.empty() ? defaultLargeImage : options.largeImage)
         )
         .setLargeImageText(
             options.largeImage.empty() ? defaultLargeImageText : options.largeImageText
         )
-        .setSmallImageKey(options.smallImage)
+        .setSmallImageKey(imageKey(options.smallImage))
         .setSmallImageText(options.smallImageText)
         .setStartTimestamp(options.startTimestamp != 0 ? options.startTimestamp : startTime)
         .setEndTimestamp(options.endTimestamp)

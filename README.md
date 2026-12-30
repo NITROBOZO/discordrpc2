@@ -10,7 +10,11 @@ A fork of [TechStudent10/discordrpc2](https://github.com/TechStudent10/discordrp
 
 The large Discord image shows the equipped cube in menus and on level previews. During play it follows player one's form, including the platformer jetpack. It uses your equipped colors and glow. The small badge shows difficulty, with stars and rating in its tooltip. Champions keeps its own logo. Presence updates every three seconds, so brief forms can be skipped.
 
-Discord controls the game icon beside the Go Live badge in voice channels. Rich Presence has no separate setting for that icon.
+## Personal Discord application
+
+To use your own application, enter its public numeric ID in **Discord Application ID** and restart Geometry Dash. Leave it blank to restore the original app. Never enter a token or client secret. The mod uses public Discord CDN links for the original difficulty badges when a personal application is selected.
+
+Discord controls the game icon beside the Go Live badge in voice channels. A personal app can have a static icon, but Discord may still show the detected game there.
 
 ## Image sharing
 
